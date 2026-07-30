@@ -110,9 +110,61 @@ CAN デバイスは **「まだ `printer.cfg` に UUID が書かれていない�
 未使用デバイスとして列挙される**性質があります。
 そのため **1 台ずつ繋いで順番に確定**していくのが公式手順です。
 
+### ⚠ CAN ケーブルの抜き差しは必ず電源を落としてから
+
+BTT が Manta M8P V2.0 の注意事項で明記しています。
+
+> Power off before connecting/disconnecting anything except USB, HDMI and Ethernet.
+> （USB・HDMI・Ethernet 以外の接続/切断は、必ず電源を落としてから行うこと）
+
+CAN ハーネスは CAN-H / CAN-L だけでなく **24V と GND も通っています**。
+活線で抜き差しすると、コンタクトの接触順序によっては電源とデータ線が一瞬ショートします。
+SIBOOR も「ツールヘッドボードの 5V ショートは MCU・5V モジュール・Cartographer を破損させる」
+と警告しています。
+
+**電源断が必要な操作とそうでない操作:**
+
+| 操作 | 電源断 |
+| --- | --- |
+| CAN ケーブルの抜き差し | **必要** |
+| `SAVE & RESTART`（Mainsail） | 不要（Klipper のソフト再起動） |
+| `FIRMWARE_RESTART` | 不要 |
+| UUID を書いて保存 | 不要 |
+
+つまり **以下の 3 ステップで、電源の OFF→ON は 2 回**です。
+UUID を書くたびではなく、**ケーブルに触るときだけ**落とします。
+
+```
+[電源ON]  ステップ1: EBB・Carto を外した状態 → M8P の UUID → 記入 → SAVE & RESTART
+[電源OFF] EBB の CAN ケーブルを接続
+[電源ON]  ステップ2: EBB の UUID → 記入 → SAVE & RESTART
+[電源OFF] Cartographer の CAN ケーブルを接続
+[電源ON]  ステップ3: Cartographer の UUID → 記入 → SAVE & RESTART
+```
+
+**CB2 は先に OS をシャットダウンしてから主電源を切る**と、eMMC / SD に優しいです。
+
+```bash
+sudo shutdown now
+```
+
+緑 LED の点滅が止まったのを確認してから主電源を切ってください。
+
+### なぜ 1 回で 3 つまとめて取れないのか
+
+全部繋いだ状態で `canbus_query.py` を実行すれば 3 つ同時に列挙はできます。
+しかし **どの UUID がどのボードかを判別する手段がありません。**
+
+M8P は `stm32h723xx` なので接続テストで区別できますが、
+**EBB SB2209 と Cartographer V3 はどちらも RP2040** であり、
+`canbus_query.py` の出力（`Found canbus_uuid=..., Application: Klipper`）では区別が付きません。
+
+SIBOOR が 1 台ずつ繋ぐ手順を採っているのはこのためで、結局この方法が最短かつ確実です。
+
 ### ステップ 1: M8P（メインボード）の UUID
 
-1. **EBB SB2209 と Cartographer の CAN ケーブルを外す**（メインボードのみが CAN 上にいる状態）
+1. **電源を落としてから** EBB SB2209 と Cartographer の CAN ケーブルを外す
+   （メインボードのみが CAN 上にいる状態）→ 電源 ON
 2. Mainsail で `printer.cfg` をダブルクリックして開く
 3. 右上の **`DEVICES`** ボタン → **`Refresh`**
 4. 出てきた UUID をコピー
@@ -129,7 +181,8 @@ canbus_interface: can0
 
 ### ステップ 2: EBB SB2209 (RP2040) の UUID
 
-1. **M8P ↔ EBB SB2209 の CAN ケーブルを接続**（Cartographer はまだ外したまま）
+1. **電源を落としてから** M8P ↔ EBB SB2209 の CAN ケーブルを接続する
+   （Cartographer はまだ外したまま）→ 電源 ON
 2. `printer.cfg` → `DEVICES` → `Refresh`
 3. 新しく出てきた UUID が EBB のもの
 
@@ -147,7 +200,7 @@ canbus_uuid: 2733cea0ce24      # ← 自機の値
 
 ### ステップ 3: Cartographer V3 の UUID
 
-1. **EBB ↔ Cartographer の CAN ケーブルを接続**
+1. **電源を落としてから** EBB ↔ Cartographer の CAN ケーブルを接続する → 電源 ON
 2. `printer.cfg` → `DEVICES` → `Refresh`
 3. 新しく出てきた UUID を `[scanner]` に記入
 

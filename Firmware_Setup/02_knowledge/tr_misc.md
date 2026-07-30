@@ -40,6 +40,131 @@ sudo service klipper restart
 
 ---
 
+## `PWM pin max duration too large` — ホストと MCU の Klipper バージョン不整合
+
+> **2026-07-30 に実機で発生・解決したケース。** 以下は実測値。
+
+### 症状の連鎖
+
+MCU ファームだけを個別に新しくすると、次の順にエラーが現れる。
+**それぞれ別の問題に見えるが、根本原因は 1 つ（ホストと MCU のバージョン不整合）**である。
+
+```
+1) PWM pin max duration too large
+2) MCU Protocol error / Unknown command: spi_set_software_bus
+3) Internal error during connect: 'MCU' object has no attribute 'register_response'
+4) MCU 'mcu' error during config: oids already allocated
+```
+
+UUID が揃うまで Klipper は接続段階で止まるため、**3 台目の UUID を入れた直後に初めて 1) が表面化する**。
+ステップ 3 の操作が原因ではない。
+
+### 1) `PWM pin max duration too large` の発生条件
+
+`klippy/mcu.py`:
+
+```python
+mdur_ticks = self._mcu.seconds_to_clock(self._max_duration)
+if mdur_ticks > MAX_SCHEDULE_TICKS:      # MAX_SCHEDULE_TICKS = (1<<31) - 1
+    raise pins.error("PWM pin max duration too large")
+```
+
+`max_duration` を設定するのはヒーターのみ（`MAX_HEAT_TIME`）。つまり
+
+```
+MAX_HEAT_TIME × MCU クロック周波数 > 2,147,483,647
+```
+
+| Klipper | `MAX_HEAT_TIME` | STM32H723 クロック | 積 | 判定 |
+| --- | --- | --- | --- | --- |
+| v0.12.0 / v0.13.0 | 5.0 s | 400 MHz | 2.00e9 | ぎりぎり OK |
+| 現行 master | 3.0 s | 520 MHz | 1.56e9 | OK |
+| **混在** | **5.0 s**（古いホスト） | **520 MHz**（新しいファーム） | **2.60e9** | **エラー** |
+
+Klipper は H723 を 400→520MHz にした際、**同時に `MAX_HEAT_TIME` を 5.0→3.0 に下げている**。片方だけ新しいと破綻する。
+
+**該当するのは M8P (STM32H723) だけ。** EBB SB2209 と Cartographer V3 は RP2040 = 12MHz なので届かない。
+本キットで `max_duration` を持つ PWM ピンは `[heater_bed] heater_pin`（M8P 側）。
+`[extruder]` は EBB 側なので無関係。`[output_pin]` / `maximum_mcu_duration` はキットの cfg に存在しない。
+
+### 診断コマンド
+
+```bash
+grep Loaded ~/printer_data/logs/klippy.log|tail -3
+```
+
+```bash
+grep Git ~/printer_data/logs/klippy.log|tail -2
+```
+
+```bash
+grep -o CLOCK_FREQ=[0-9]* ~/printer_data/logs/klippy.log|sort -u
+```
+
+```bash
+curl -s localhost:7125/printer/info
+```
+
+> `klippy.log` は再起動のたびに追記される。`grep -m1` は過去セッションの行を拾うので使わない。
+> ログ末尾には `~/klipper/out/klipper.dict` のダンプも出る。**これは手元のビルド成果物であり、
+> 接続中の MCU とは限らない**（別ボード用の残骸が `MCU=stm32g0b1xx CLOCK_FREQ=64000000` 等として出た実例あり）。
+
+### 実際に観測された値
+
+| 項目 | 値 |
+| --- | --- |
+| ホスト klippy | `v0.12.0-317-gb89d55238`（SIBOOR イメージ同梱）→ `MAX_HEAT_TIME = 5.0` |
+| M8P ファーム | `v0.13.0-152-gf54b7b937` → `CLOCK_FREQ=520000000` |
+| EBB ファーム | `v0.13.0-152-gf54b7b937` → `CLOCK_FREQ=12000000` |
+| Cartographer | `CARTOGRAPHER 5.0.0` |
+
+### 解決策：ホストを MCU ファームと同一コミットに固定する
+
+**これが最小の手数で 4 つの問題を同時に解決する。**
+
+```bash
+cd ~/klipper && git checkout <MCUファームのコミットID>
+curl -sX POST "localhost:7125/machine/services/restart?service=klipper"
+curl -sX POST localhost:7125/printer/firmware_restart
+```
+
+上の例では `git checkout f54b7b937`。理由:
+
+- ホスト↔MCU のプロトコルが完全一致 → 2) が解消
+- そのコミットの `MAX_HEAT_TIME` は 3.0 → 1) が解消
+- そのコミットには `MCU.register_response` が存在 → 3) が解消
+- **MCU の再書き込みが一切不要**
+
+`FIRMWARE_RESTART` は 4) の `oids already allocated` に必須。
+これは MCU に前回の設定が残っているだけで、ホスト再起動では消えない。
+
+> **トレードオフ**: detached HEAD になるため Mainsail の Update Manager では更新不可表示になる。
+> 戻すときは `git checkout master`（その場合は MCU の再書き込みが必要）。
+
+### やってはいけないこと
+
+- **`git pull` でホストを最新に上げる。**
+  実例では `v0.12.0-317` → `v0.13.0-711` まで飛び、`MCU.register_response` が
+  `register_serial_response` に改名済みだったため **Cartographer プラグインが壊れた**
+  （`Internal error during connect: 'MCU' object has no attribute 'register_response'`）。
+  cartographer-klipper は `scanner.py` / `cartographer.py` を **シンボリックリンク**で
+  `klippy/extras/` に置くため、`grep -r`（リンクを辿らない）では検出できない。
+  `__pycache__/scanner.cpython-39.pyc` の存在が手掛かりになる。
+- **`MAX_HEAT_TIME` の書き換えだけで済ませる。**
+  1) は消えるが 2) が残る。応急処置にしかならない。
+  なお `git pull` 前にはこの改変を `git checkout klippy/extras/heaters.py` で戻す必要がある。
+
+### 予防
+
+**MCU ファームは必ずホストの `~/klipper` からビルドする。**
+別クローンや別マシンでビルドすると、この不整合が起きる。
+
+```bash
+cd ~/klipper && make menuconfig && make -j4
+```
+
+---
+
 ## `Unknown pin chip name 'probe'`
 
 ### 原因
