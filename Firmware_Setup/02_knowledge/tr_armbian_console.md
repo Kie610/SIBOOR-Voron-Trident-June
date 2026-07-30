@@ -142,6 +142,91 @@ ls /sys/class/drm/
 
 ---
 
+## 原因 C-2: KlipperScreen が依存パッケージ不足でクラッシュループ（実機で発生）
+
+> **2026-07-30 に実機で発生・解決したケース。**
+
+### 症状
+
+画面に **getty のログインプロンプト**（`Trident-June login:`）が出続ける。
+`systemctl status KlipperScreen` は **`active (running)`** で、プロセスツリーには
+`xinit` と `Xorg :0` まで並んでいる。一見すると正常に見える。
+
+### 見分け方
+
+**`Active: ... since ...; N秒前`の N が異常に小さい**なら、クラッシュループを疑う。
+
+```bash
+systemctl show KlipperScreen -p NRestarts
+```
+
+実例では **`NRestarts=359`**（稼働 40 分で 359 回 = 約 7 秒ごとに再起動）。
+
+もう一つの決定的な手掛かりが**アプリログの日付**。
+
+```bash
+tail -25 ~/printer_data/logs/KlipperScreen.log
+```
+
+実例では最終行が **2024-10-16** で、1 年以上更新されていなかった。
+**ログ初期化より前の import 段階で落ちているため、アプリログには何も残らない。**
+したがって `KlipperScreen.log` を見ても無駄で、journal を見る必要がある。
+
+```bash
+journalctl -u KlipperScreen -n 80 --no-pager|tail -32
+```
+
+### 実際の例外
+
+```
+Traceback (most recent call last):
+  File "/home/biqu/KlipperScreen/screen.py", line 32, in <module>
+    from panels.base_panel import BasePanel
+  File "/home/biqu/KlipperScreen/panels/base_panel.py", line 3, in <module>
+    import psutil
+ModuleNotFoundError: No module named 'psutil'
+```
+
+`screen.py` が即死 → X サーバーが道連れで終了（`connection to X server lost`）→
+systemd が再起動 → 無限ループ。画面には X が一瞬立って消えるだけなので、
+下地の getty が見え続ける。
+
+**HDMI・ドライバ・Xorg はすべて正常**だった（`modeset(0): Initializing kms color map` まで到達）。
+
+### 対処
+
+venv に依存関係を入れ直す。**`apt install python3-psutil` では解決しない**（venv は隔離されている）。
+
+```bash
+curl -sX POST "localhost:7125/machine/services/stop?service=KlipperScreen"
+~/.KlipperScreen-env/bin/pip install -r ~/KlipperScreen/scripts/KlipperScreen-requirements.txt
+curl -sX POST "localhost:7125/machine/services/start?service=KlipperScreen"
+```
+
+実例では `PyGObject-3.50.0` `psutil-6.0.0` `pycairo-1.27.0` が入り、復旧した。
+PyGObject はソースビルドになるため CB2 では 2 分ほどかかる。
+
+> **Moonraker 経由でサービスを止める/起動する**と sudo パスワードが不要。
+> `/machine/services/{stop,start,restart}?service=<名前>` を使う。
+
+復旧の確認は「**再起動しなくなったこと**」で見る。
+
+```bash
+systemctl status KlipperScreen --no-pager|head -8
+```
+
+`Active: active (running) since ...; 40s ago` のように**経過時間が伸び続ければ正常**。
+
+### 未解決
+
+KlipperScreen のソースは SIBOOR 出荷時の `v0.4.4-33-ga7b8c4cf` のままで、
+2024-10-16 までは正常動作していた。**なぜ venv から `psutil` が消えたのかは特定できていない。**
+インストール済みだった `PyGObject 3.48.1` / `pycairo 1.26.1` が requirements の
+ピン（3.50.0 / 1.27.0）と食い違っていたことから、**どこかの時点で venv が
+別の状態から作り直された**可能性が高い。
+
+---
+
 ## 原因 D: HDMI 出力自体が出ていない
 
 Dr. Klipper Wiki には **「MANTA M8P V2 上で HDMI を正しく設定してもどの出力にも

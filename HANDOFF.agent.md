@@ -14,6 +14,8 @@ complete:
 - C: `CB2-1017.img.xz` は本リポジトリから生成不可。上流 Release V1.0.2 添付のバイナリ配布物。
 - C: `Firmware_Setup/` 新規作成（手順 7、ナレッジ 3、参考資料 3）。
 - C: 実機 Klipper を復旧。ホスト v0.12.0-317 と MCU ファーム v0.13.0-152 の不整合が原因。詳細は tr_misc.md。
+- C: 実機 KlipperScreen を復旧。venv の psutil 欠落によるクラッシュループ（NRestarts=359）。詳細は tr_armbian_console.md。
+- C: Moonraker v0.9.3 / KlipperScreen v0.4.4-33 / cartographer-klipper v1.0.0-59 は SIBOOR 出荷版と一致。更新不要。
 
 verified:
 - C: 2026-07-30 — evidence: status=PASS; kind=compile; command=python C:/Users/Kie/.claude/skills/agent-handoff/scripts/validate_handoff.py --root .; environment=Windows 11 / Python 3 / Git Bash; scope=handoff v1 の書式とサイズのみ; counts=passed=49, failed=0, skipped=0, not-run=0
@@ -26,7 +28,7 @@ not-run:
 - U: U4 上流 Lzhikai が git remote 未登録のため上流差分を未取得。
 - U: U5 RKDevTool 接続（Rockusb 認識）を未検証。SW1 と DIP 3+4 は文献根拠のみ。
 - U: U6 ホーミング・Cartographer 較正・試し印刷は未実施。
-- U: U7 5 インチ画面に KlipperScreen が出ない件が未解決。X 未起動までしか切り分けていない。
+- U: U7 KlipperScreen の venv から psutil が消えた経緯が不明。復旧済みだが再発条件は未特定。
 
 ## Decisions
 
