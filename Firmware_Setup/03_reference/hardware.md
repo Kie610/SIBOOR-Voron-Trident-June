@@ -39,18 +39,30 @@
 
 | 名称 | 場所 | 機能 |
 | --- | --- | --- |
-| **SW1** | CB2 基板上 | 押し続けると **eMMC の信号線を GND に落とし、SoC ↔ eMMC 通信を遮断**する。SD 強制起動の切り分けに使える |
+| **SW1** | CB2 基板上 | 押し続けると **eMMC の CLK 信号を GND に落とし、SoC ↔ eMMC 通信を遮断**する（TS-1125S タクトスイッチ）。SD 強制起動の切り分け、および **MASKROM モードへの強制移行**に使う |
 
 ### M8P V2.0 側の DIP スイッチ（eMMC 書き込み用）
 
-| スイッチ | 名称 | eMMC 書き込み時 | 通常運用時 |
+Type-C コネクタの左上にある 4 連 DIP。シルク印刷は上から下へ次の順（公式基板画像で確認）。
+
+| # | 名称 | eMMC 書き込み時 | 通常運用時 |
 | --- | --- | --- | --- |
-| 4 | USBOTG | **ON** | OFF |
-| 3 | RPIBOOT | **ON** | OFF |
+| 1 | eeprom-WP | OFF | OFF |
+| 2 | NEXTRST | OFF | OFF |
+| 3 | **RPIBOOT** | **ON** | OFF |
+| 4 | **USBOTG** | **ON** | OFF |
+
+- `USBOTG` が OFF だと Type-C がデバイス側にならず、PC からは何も見えない
+- `NEXTRST` は CM4 由来の power-good/reset 出力。CB2 では使わない
+- Type-C の近くにある **VUSB ジャンパ**は、USB 給電するときだけショートする。
+  24V 外部給電時は挿さない
 
 その他:
-- **Recovery ボタン** … ドライバ導入後、押しながら Type-C を挿し直すと Rockusb Device として認識される
-- **BOOT0 / RESET ボタン** … MCU 近傍。DFU モードへの移行に使う
+- **BOOT0 / RESET ボタン** … STM32 MCU 近傍。**STM32 の DFU 用**で、CB2 の eMMC 書き込みとは無関係
+- **Recovery ボタン** … BTT CB2 Wiki は言及するが、**M8P V2.0 の公式資料には記載がない**。
+  M8P V2.0 では DIP スイッチ 3 (RPIBOOT) がその役割を果たす。
+  CB2 モジュール側の BTB ピン A93 が `RECOVERY` 信号だが、
+  M8P V2.0 がボタンに引き出しているかは未確認
 
 ### 起動時の LED
 

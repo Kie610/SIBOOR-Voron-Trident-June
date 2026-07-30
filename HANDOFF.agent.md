@@ -23,12 +23,14 @@ not-run:
 - U: U2 `CB2-1017.img` 未展開のため `/etc/network/interfaces.d/can0` 同梱有無が未確認。
 - U: U3 `system.cfg` の `ks_src` 実値が未確認。実機で `ls /sys/class/drm/` により確定する。
 - U: U4 上流 Lzhikai が git remote 未登録のため上流差分を未取得。
+- U: U5 実機での RKDevTool 接続（Rockusb Device 認識）を未検証。SW1 押下と DIP 3+4 の効果は文献根拠のみ。
 
 ## Decisions
 
 - C: 手順書は SIBOOR `CB2-1017.img.xz` 前提。BTT 公式最新（Debian13/kernel6.1）は代替として併記。
 - C: 推奨経路は SD 起動 → WiFi 設定 → `nand-sata-install` → eMMC 起動。eMMC 直書きは設定手段が失われる。
 - C: 一次情報の原文は `Firmware_Setup/03_reference/excerpts.md` に英語のまま保存（リンク切れ対策）。
+- C: M8P V2.0 に Recovery ボタンは存在しない。公式基板画像で DIP は上から eeprom-WP / NEXTRST / RPIBOOT / USBOTG と確認。Recovery 相当は DIP 3。
 - A: CAN ビットレートは全ノード 1000000。根拠は Cartographer 公式ファーム名と BTT 系ガイド。実機未確認。
 
 ## Next
