@@ -45,6 +45,24 @@ ks_angle="normal"
 > `card0-HDMI-A-1` のように出るので、そのコネクタ名に合わせます。
 > **SIBOOR イメージは HDMI5 前提で出荷設定済みのはずなので、まずは触らない**のが無難です。
 
+### 実機で確認した `ks_src` の実態（2026-07-31）
+
+**稼働中の対象機では `ks_src` と `ks_angle` は両方ともコメントアウトされたまま**だった。
+
+```ini
+## ks_src: "HDMI-1", "DSI-1", "TFT35"
+#ks_src="HDMI-1"
+#ks_angle="normal"
+```
+
+この状態で **KlipperScreen は 5 インチ画面に正常に表示されている**。
+つまり SIBOOR イメージでは**既定値で HDMI5 に出る**ようになっており、
+`ks_src` を明示的に設定する必要はない。
+
+**画面が出ないときに真っ先に `ks_src` を疑うのは誤り。** コメントアウトが正常な状態である。
+実際の原因は KlipperScreen 自体の起動失敗であることが多い
+（[tr_armbian_console.md](../02_knowledge/tr_armbian_console.md) の原因 C / C-2）。
+
 ## 3-3. `armbianEnv.txt`（画面の Device Tree Overlay）
 
 ```ini

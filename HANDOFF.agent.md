@@ -1,60 +1,61 @@
 # Agent handoff v1
 
-updated: 2026-07-30T23:30:00+09:00
-repo: D:/GitHub_WorkSpace/SIBOOR-Voron-Trident-June (fork of Lzhikai/SIBOOR-Voron-Trident-June)
-work_branch: docs/firmware-setup-handoff
+updated: 2026-07-31T10:30:00+09:00
+repo: D:/GitHub_WorkSpace/SIBOOR-Voron-Trident-June (fork of Lzhikai/同名)
+work_branch: main (origin/main と一致)
 upstream: none
-base: 2dccfff
-goal: SIBOOR Trident JUNE の CB2 を 1 から焼き直せる手順書を整備し実機検証まで到達する。
+base: 20a4bad
+goal: CB2 を 1 から焼き直せる手順書を整備し実機検証まで到達する。
 
 ## State
 
 complete:
-- C: ビルド系を持たない資産リポジトリと確認。
-- C: `CB2-1017.img.xz` は本リポジトリから生成不可。上流 Release V1.0.2 の添付物。
+- C: ビルド系のない資産リポジトリ。`CB2-1017.img.xz` は上流 Release 添付物で生成不可。
 - C: `Firmware_Setup/` 新規作成（手順 7、ナレッジ 3、参考資料 3）。
-- C: 実機 Klipper を復旧。ホストと MCU の版ズレが原因。詳細は tr_misc.md。
-- C: 実機 KlipperScreen を復旧。venv の psutil 欠落。詳細は tr_armbian_console.md。
-- C: 各コンポーネントは SIBOOR 出荷版のまま。上流には新版あり。計画は docs/update-plan.md。
+- C: 実機 Klipper 復旧。ホストと MCU の版ズレが原因。tr_misc.md。
+- C: 実機 KlipperScreen 復旧。venv の psutil 欠落。tr_armbian_console.md。
+- C: update-plan.md フェーズ 1〜3 完了。4・5 は未実施。
+- C: sonar 停止は `sonar.conf` の `enable: false` によるもので正常。
+- C: Moonraker REST に Windows から直接届く。venv 管理も Moonraker 任せでよい。
 
 verified:
-- C: 2026-07-30 — evidence: status=PASS; kind=compile; command=python C:/Users/Kie/.claude/skills/agent-handoff/scripts/validate_handoff.py --root .; environment=Windows 11 / Python 3; scope=書式・サイズ検証のみ; counts=passed=49, failed=0, skipped=0, not-run=0
-- C: 2026-07-30 — evidence: status=PASS; kind=hardware; command=curl -s localhost:7125/printer/info; environment=BTT CB2 / Klipper v0.13.0-152 / M8P V2.0 + EBB SB2209 + Cartographer V3; scope=ready 到達と 3 MCU 接続のみ。較正・印刷は対象外; counts=passed=1, failed=0, skipped=0, not-run=0
-- C: 2026-07-30 — evidence: status=PASS; kind=hardware; command=systemctl status KlipperScreen; environment=BTT CB2 / BTT HDMI5 / KlipperScreen v0.4.4-33; scope=再起動停止と実画面への表示をユーザーが目視確認; counts=passed=1, failed=0, skipped=0, not-run=0
+- C: 2026-07-31 — evidence: status=PASS; kind=compile; command=validate_handoff.py --root .; environment=Windows 11; scope=書式・サイズのみ; counts=passed=68, failed=0, skipped=0, not-run=0
+- C: 2026-07-30 — evidence: status=PASS; kind=hardware; command=curl -s localhost:7125/printer/info; environment=BTT CB2 / Klipper v0.13.0-152 / M8P + EBB + Cartographer V3; scope=ready 到達と 3 MCU 接続のみ; counts=passed=1, failed=0, skipped=0, not-run=0
+- C: 2026-07-31 — evidence: status=PASS; kind=hardware; command=curl -sX POST /machine/update/*; environment=BTT CB2 / Moonraker v0.10.0-31 / Mainsail v2.18.2; scope=フェーズ 1〜3 の 6 件のみ。remote 版到達、ready と 3 MCU 維持、UI が HTTP 200; counts=passed=6, failed=0, skipped=0, not-run=0
+- C: 2026-07-30 — evidence: status=PASS; kind=hardware; command=systemctl status KlipperScreen; environment=BTT CB2 / BTT HDMI5 / KlipperScreen v0.4.4-33; scope=再起動停止と実画面表示を目視確認; counts=passed=1, failed=0, skipped=0, not-run=0
 
 not-run:
 - U: U1 `CB2-1017.img` の書き込み手順自体は未実行。
-- U: U2 `CB2-1017.img` 未展開。can0 設定の同梱有無が未確認。
-- U: U3 `system.cfg` の `ks_src` 実値が未確認。
-- U: U4 上流 Lzhikai が git remote 未登録のため上流差分を未取得。
-- U: U5 RKDevTool 接続を未検証。SW1/DIP は文献根拠のみ。
-- U: U6 ホーミング・Cartographer 較正・試し印刷は未実施。
-- U: U7 KlipperScreen の venv から psutil が消えた経緯が不明。再発条件は未特定。
+- U: U2 同 img 未展開。can0 設定の同梱有無が未確認。
+- U: U4 上流 Lzhikai が git remote 未登録で差分未取得。
+- U: U5 RKDevTool 接続が未検証。SW1/DIP は文献のみ。
+- U: U6 ホーミング・較正・試し印刷は未実施。
+- U: U7 KlipperScreen の venv から psutil が消えた経緯が不明。
+- U: U9 07 章（イメージ複製）は机上手順で未実施。
 
 ## Decisions
 
-- C: 手順書は SIBOOR `CB2-1017.img.xz` 前提。BTT 公式最新は代替として併記。
+- C: 手順書は SIBOOR `CB2-1017.img.xz` 前提。BTT 公式最新は代替。
 - C: 推奨経路は SD 起動 → WiFi 設定 → `nand-sata-install` → eMMC。
-- C: 一次情報の原文は `03_reference/excerpts.md` に英語のまま保存。
+- C: 一次情報は `03_reference/excerpts.md` に英語のまま保存。
 - C: M8P V2.0 に Recovery ボタンはない。DIP は eeprom-WP/NEXTRST/RPIBOOT/USBOTG。
-- C: 実機ホストは f54b7b937 に固定（detached HEAD）。Update Manager からは更新不可。
-- C: 更新は update-plan.md の順序に従う。片側だけ新しくすると壊れる。
+- C: ホストは f54b7b937 に固定（detached HEAD）。更新は update-plan.md 順。
 - A: CAN ビットレートは全ノード 1000000。実機で直接は未確認。
 
 ## Next
 
-1. 実機で `ls /sys/class/drm/` と `ks_src` を確認し 03 章へ反映する — blocked-by: U3
-2. `git remote add upstream` して上流差分を確認する — blocked-by: U4
-3. Cartographer 較正と試し印刷まで通して手順書 06 章を検証する — blocked-by: U6
-4. `CB2-1017.img` を展開し can0 設定の同梱有無を確認して 04 章へ反映する — blocked-by: U2
-5. `docs/update-plan.md` のフェーズ 1〜3 を順に適用する — blocked-by: none
+1. フェーズ 4（klipper + cartographer + led_effect + MCU 再書込）の可否を判断する — blocked-by: none
+2. Cartographer 較正と試し印刷まで通して 06 章を検証する — blocked-by: U6
+3. 実機で 07 章のイメージ複製手順を検証する — blocked-by: U9
+4. `git remote add upstream` して上流差分を確認する — blocked-by: U4
+5. `CB2-1017.img` を展開し can0 同梱の有無を 04 章へ反映する — blocked-by: U2
 
 ## Paths
 
 - C: `Firmware_Setup/` — 主成果物。手順書・ナレッジ・参考資料
-- C: `Configure/Printer.cfg/` — 機種別 Klipper 設定 8 種。`[scanner]` 形式（Survey Touch 前提）
-- C: `docs/update-plan.md` — コンポーネント更新の順序とリスク
-- C: `docs/repository-overview.md` — リポジトリ構成と上流関係
+- C: `Configure/Printer.cfg/` — 機種別 Klipper 設定 8 種。`[scanner]` 形式
+- C: `docs/update-plan.md` — 更新の順序とリスク
+- C: `docs/repository-overview.md` — 構成と上流関係
 
 ## Resume protocol
 
