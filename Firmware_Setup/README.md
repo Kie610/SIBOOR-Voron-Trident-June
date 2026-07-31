@@ -47,7 +47,7 @@
 | 04 | [printer.cfg 適用と CAN UUID 取得](01_procedure/04_printer_cfg_and_can.md) | 本リポジトリの cfg 適用、can0、3 デバイスの UUID |
 | 05 | [Cartographer / Survey Touch](01_procedure/05_cartographer.md) | ソフト更新・FW 書き換え・設定 |
 | 06 | [初期キャリブレーションと動作確認](01_procedure/06_calibration.md) | 通電確認〜初印刷までのチェックリスト |
-| 07 | [自分用イメージの作成と 2 台目への複製](01_procedure/07_golden_image.md) | eMMC のイメージ化、秘匿情報の除去、2 台目の立ち上げ（**未実施の机上手順**） |
+| 07 | [自分用イメージの作成と 2 台目への複製](01_procedure/07_golden_image.md) | eMMC のイメージ化、秘匿情報の除去と 3 段階検証、2 台目の立ち上げ |
 
 ### ナレッジ
 

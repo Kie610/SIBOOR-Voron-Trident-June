@@ -10,19 +10,20 @@ goal: CB2 を 1 から焼き直せる手順書を整備し実機検証まで到�
 ## State
 
 complete:
-- C: ビルド系のない資産リポジトリ。`CB2-1017.img.xz` は上流 Release 添付物で生成不可。
-- C: `Firmware_Setup/` 新規作成（手順 7、ナレッジ 3、参考資料 3）。
+- C: ビルド系のない資産リポジトリ。`CB2-1017.img.xz` は上流 Release 添付物。
+- C: `Firmware_Setup/` 新規作成（手順 8、ナレッジ 3、参考資料 3）。
 - C: 実機 Klipper 復旧。ホストと MCU の版ズレが原因。tr_misc.md。
-- C: 実機 KlipperScreen 復旧。venv の psutil 欠落。tr_armbian_console.md。
+- C: 実機 KlipperScreen 復旧。venv の psutil 欠落。
 - C: update-plan.md フェーズ 1〜3 完了。4・5 は未実施。
-- C: 較正完了。閾値・モデル・Z_TILT・メッシュ・Input Shaper を保存。試し印刷も合格。
+- C: 較正完了。閾値・モデル・Z_TILT・メッシュ・Shaper を保存。試し印刷合格。
+- C: サニタイズ済みイメージを `_backup_Trident-June/images/` に保管。
 - C: max_accel は 10000→7000。シェイパー測定の推奨上限に合わせた。
 - C: sonar 停止は `sonar.conf` の `enable: false` によるもので正常。
-- C: Moonraker REST に Windows から直接届く。venv 管理も Moonraker 任せ。
+- C: Moonraker REST に Windows から直接届く。venv 管理も任せられる。
 
 verified:
 - C: 2026-07-31 — evidence: status=PASS; kind=compile; command=validate_handoff.py; environment=Windows 11; scope=書式・サイズのみ; counts=passed=68, failed=0, skipped=0, not-run=0
-- C: 2026-07-31 — evidence: status=PASS; kind=hardware; command=CARTOGRAPHER_*, Z_TILT_ADJUST, BED_MESH_CALIBRATE, SHAPER_CALIBRATE, 試し印刷; environment=BTT CB2 / Cartographer V3 / 350 モデル; scope=較正と試し印刷。閾値 2500、Z_TILT 0.0061mm、メッシュ起伏 0.0992mm、shaper X ei 79.2/Y mzv 64.2、1 層目パッチ合格; counts=passed=6, failed=0, skipped=0, not-run=0
+- C: 2026-07-31 — evidence: status=PASS; kind=hardware; command=CARTOGRAPHER_*, Z_TILT_ADJUST, BED_MESH_CALIBRATE, SHAPER_CALIBRATE; environment=BTT CB2 / Cartographer V3 / 350; scope=較正と試し印刷。閾値 2500、Z_TILT 0.0061mm、起伏 0.0992mm、shaper ei79.2/mzv64.2; counts=passed=6, failed=0, skipped=0, not-run=0
 - C: 2026-07-31 — evidence: status=PASS; kind=hardware; command=curl -sX POST /machine/update/*; environment=BTT CB2 / Moonraker v0.10.0-31; scope=フェーズ 1〜3 の 6 件のみ。remote 版到達、ready と 3 MCU 維持; counts=passed=6, failed=0, skipped=0, not-run=0
 - C: 2026-07-30 — evidence: status=PASS; kind=hardware; command=systemctl status KlipperScreen; environment=BTT CB2 / BTT HDMI5; scope=再起動停止と実画面表示を目視確認; counts=passed=1, failed=0, skipped=0, not-run=0
 
@@ -32,7 +33,7 @@ not-run:
 - U: U4 上流 Lzhikai が git remote 未登録で差分未取得。
 - U: U5 RKDevTool 接続が未検証。SW1/DIP は文献のみ。
 - U: U7 KlipperScreen の venv から psutil が消えた経緯が不明。
-- U: U9 07 章（イメージ複製）は机上手順で未実施。
+- U: U9 07 章の 2 台目への書込・個体設定と SD 起動が未検証。
 
 ## Decisions
 
@@ -46,7 +47,7 @@ not-run:
 ## Next
 
 1. フェーズ 4（klipper + cartographer + MCU 再書込）の可否を判断する — blocked-by: none
-2. 実機で 07 章のイメージ複製手順を検証する — blocked-by: U9
+2. 2 台目への書き込みと個体設定を実施し 07 章 F/G を検証する — blocked-by: U9
 3. `git remote add upstream` して上流差分を確認する — blocked-by: U4
 4. `CB2-1017.img` を展開し can0 同梱の有無を 04 章へ反映する — blocked-by: U2
 
