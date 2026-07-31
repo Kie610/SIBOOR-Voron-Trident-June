@@ -59,7 +59,7 @@ canbus_uuid:                  # 04 章で取得した Cartographer の UUID
 x_offset: 0
 y_offset: 23                  # ノズル〜コイル中心のオフセット（実測に合わせる）
 backlash_comp: 0.5
-calibration_method: touch
+calibration_method: touch      # 出荷時はコメントアウト。有効化が必要
 sensor: cartographer
 sensor_alt: carto
 scanner_touch_z_offset: 0.05  # UI から Z オフセット保存で上書きされる

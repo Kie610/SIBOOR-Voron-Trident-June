@@ -210,6 +210,65 @@ Cartographer のソフトウェア / プローブファームが**旧 Classic �
 
 **Cartographer の較正が終わるまで `G28`（Z を含む）を実行しないでください。**
 
+### 訂正（2026-07-31、実機で確認）
+
+**上の記述はスキャンモードにしか当てはまりません。**
+
+タッチモード（`PROBE_SWITCH METHOD=touch`）では、**モデルがなくても `G28` は安全に実行でき、
+むしろこれが較正の出発点**です。タッチ Z ホーミングは `scanner_touch_threshold`（既定 2500）
+だけで動作し、モデルを参照しません。
+
+実機ではタッチ Z ホーミングを先に行わないと `CARTOGRAPHER_THRESHOLD_SCAN` も
+`CARTOGRAPHER_CALIBRATE` も開始できませんでした（どちらも Z=5 への移動を要求するため）。
+
+正しい順序は [06 章 6-3](../01_procedure/06_calibration.md) を参照。
+
+---
+
+## Cartographer 較正でつまずく 4 つの箇所
+
+> **2026-07-31 に実機で全部踏んだもの。** 詳しい手順は [06 章 6-3](../01_procedure/06_calibration.md)。
+
+### 1. `!! No Scanner model loaded`（`G28` 実行時）
+
+**原因**: プローブがスキャンモードのまま。**`calibration_method: touch` を `printer.cfg` に
+書いてあっても、実行時モードは touch にならない。** Klipper 再起動のたびにリセットされる。
+
+**対処**:
+
+```bash
+PROBE_SWITCH METHOD=touch
+```
+
+モデル生成後は不要になる。
+
+### 2. `!! Must home axis first: ... 5.000`
+
+**原因**: `CARTOGRAPHER_THRESHOLD_SCAN` / `CARTOGRAPHER_TOUCH` は Z=5 へ移動するため、
+**Z ホーミング済みが前提**。`CARTOGRAPHER_TOUCH` は「タッチでホームする」コマンドだが、
+**Z の初回確立には使えない**（それ自体が Z ホーミング済みを要求する）。
+
+**対処**: 先に `PROBE_SWITCH METHOD=touch` → `G28`。
+
+### 3. `!! You are not in scan mode.`（`CARTOGRAPHER_CALIBRATE` 実行時）
+
+**原因**: モデル生成はスキャンモードで行う。
+
+**対処**: `PROBE_SWITCH METHOD=scan`。`printer.cfg` を書き換える必要はない。
+
+### 4. `!! Manual probe failed! Use TESTZ commands to position the nozzle prior to running ACCEPT.`
+
+**原因**: Klipper の手動プローブは**開始位置より下でしか `ACCEPT` を受け付けない**。
+タッチ Z ホーミング直後は Z=0（ベッド接触位置）にいるため、そこから始めると
+上へしか動けず、必ず失敗する。
+
+**対処**: `CARTOGRAPHER_CALIBRATE` の前に `G0 Z5 F600` で上げておく。
+
+### おまけ: `Extruder temperature 150.0C is still too high, waiting until below 150.0C`
+
+`scanner_touch_max_temp` の既定が 150 で、**その値「以上」だと拒否される**。
+ノズル目標は **140℃** にする。
+
 ---
 
 ## エクストルーダが逆方向に回る
