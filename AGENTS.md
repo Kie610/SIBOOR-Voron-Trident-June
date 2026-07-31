@@ -30,6 +30,14 @@
 - Never describe skipped or not-run verification as PASS.
 - 手順記述には一次情報（SIBOOR docs / BTT Wiki）の出典リンクを付け、推測は推測と明記する。
 
+## Secrets
+
+- **このリポジトリは GitHub 上で公開設定。** commit した内容は履歴ごと公開される。
+- Never commit: 実機の IP・MAC・ホスト名以外のネットワーク情報、WiFi SSID/パスワード、
+  SSH 鍵、トークン、`/boot/system.cfg` の実ファイル。
+- IP は `<PRINTER_IP>` のようなプレースホルダで記述する。
+- 実機から吸い出した設定・ログの控えはリポジトリ外（`../_backup_Trident-June/`）に置く。
+
 ## Commands
 
 - Targeted validation: `python C:/Users/Kie/.claude/skills/agent-handoff/scripts/validate_handoff.py --root .`
