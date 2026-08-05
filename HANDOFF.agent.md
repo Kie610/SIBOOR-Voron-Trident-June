@@ -1,6 +1,6 @@
 # Agent handoff v1
 
-updated: 2026-07-31T10:30:00+09:00
+updated: 2026-08-05T09:30:00+09:00
 repo: D:/GitHub_WorkSpace/SIBOOR-Voron-Trident-June (fork of Lzhikai/同名)
 work_branch: main (origin/main と一致)
 upstream: none
@@ -11,36 +11,41 @@ goal: CB2 を 1 から焼き直せる手順書を整備し実機検証まで到�
 
 complete:
 - C: ビルド系のない資産リポジトリ。`CB2-1017.img.xz` は上流 Release 添付物。
-- C: `Firmware_Setup/` 新規作成（手順 8、ナレッジ 3、参考資料 3）。
-- C: 実機 Klipper 復旧。ホストと MCU の版ズレが原因。tr_misc.md。
+- C: `Firmware_Setup/` 新規作成。
+- C: 実機 Klipper 復旧。ホストと MCU の版ズレが原因。
 - C: 実機 KlipperScreen 復旧。venv の psutil 欠落。
-- C: update-plan.md フェーズ 1〜3 完了。4・5 は未実施。
-- C: 較正完了。閾値・モデル・Z_TILT・メッシュ・Shaper を保存。試し印刷合格。
-- C: サニタイズ済みイメージを `_backup_Trident-June/images/` に保管。
-- C: max_accel は 10000→7000。シェイパー測定の推奨上限に合わせた。
-- C: sonar 停止は `sonar.conf` の `enable: false` によるもので正常。
-- C: Moonraker REST に Windows から直接届く。venv 管理も任せられる。
+- C: update-plan.md フェーズ 1〜3 完了。4・5 未実施。
+- C: 較正完了。試し印刷合格。
+- C: サニタイズ済み img を `_backup_Trident-June/images/` に保管。
+- C: max_accel 10000→7000（シェイパー推奨上限）。
+- C: sonar 停止は `enable: false` による正常動作。
+- C: led_effect を v0.0.19 へ更新。
+- C: EBB の LED 不点灯はサブボード不良。交換で点灯。gpio16 は正常。
+- C: ノズルめり込みはタッチ時と印刷時の温度差が主因。冷間↔高温で 0.075mm。
+- C: キャンセル・電源遮断とも再現せず。設定破損なし。
 
 verified:
-- C: 2026-07-31 — evidence: status=PASS; kind=compile; command=validate_handoff.py; environment=Windows 11; scope=書式・サイズのみ; counts=passed=68, failed=0, skipped=0, not-run=0
-- C: 2026-07-31 — evidence: status=PASS; kind=hardware; command=CARTOGRAPHER_*, Z_TILT_ADJUST, BED_MESH_CALIBRATE, SHAPER_CALIBRATE; environment=BTT CB2 / Cartographer V3 / 350; scope=較正と試し印刷。閾値 2500、Z_TILT 0.0061mm、起伏 0.0992mm、shaper ei79.2/mzv64.2; counts=passed=6, failed=0, skipped=0, not-run=0
-- C: 2026-07-31 — evidence: status=PASS; kind=hardware; command=curl -sX POST /machine/update/*; environment=BTT CB2 / Moonraker v0.10.0-31; scope=フェーズ 1〜3 の 6 件のみ。remote 版到達、ready と 3 MCU 維持; counts=passed=6, failed=0, skipped=0, not-run=0
-- C: 2026-07-30 — evidence: status=PASS; kind=hardware; command=systemctl status KlipperScreen; environment=BTT CB2 / BTT HDMI5; scope=再起動停止と実画面表示を目視確認; counts=passed=1, failed=0, skipped=0, not-run=0
+- C: 2026-07-31 — evidence: status=PASS; kind=compile; command=validate_handoff.py; environment=Windows 11; scope=書式; counts=passed=68, failed=0, skipped=0, not-run=0
+- C: 2026-07-31 — evidence: status=PASS; kind=hardware; command=CARTOGRAPHER_*, Z_TILT_ADJUST, BED_MESH_CALIBRATE; environment=Cartographer V3 / 350; scope=較正と試し印刷; counts=passed=6, failed=0, skipped=0, not-run=0
+- C: 2026-07-31 — evidence: status=PASS; kind=hardware; command=curl -sX POST /machine/update/*; environment=Moonraker v0.10.0-31; scope=フェーズ 1〜3 の 6 件; counts=passed=6, failed=0, skipped=0, not-run=0
+- C: 2026-07-31 — evidence: status=PASS; kind=hardware; command=SET_LED LED=hotend_rgb; environment=EBB SB2209 RP2040; scope=サブボード交換後に点灯; counts=passed=1, failed=0, skipped=0, not-run=0
+- C: 2026-07-30 — evidence: status=PASS; kind=hardware; command=systemctl status KlipperScreen; environment=BTT HDMI5; scope=画面表示を目視; counts=passed=1, failed=0, skipped=0, not-run=0
 
 not-run:
-- U: U1 `CB2-1017.img` の書き込み手順自体は未実行。
-- U: U2 同 img 未展開。can0 設定の同梱有無が未確認。
+- U: U1 `CB2-1017.img` の書込手順が未実行。
+- U: U2 同 img 未展開。can0 同梱の有無が未確認。
 - U: U4 上流 Lzhikai が git remote 未登録で差分未取得。
-- U: U5 RKDevTool 接続が未検証。SW1/DIP は文献のみ。
-- U: U7 KlipperScreen の venv から psutil が消えた経緯が不明。
-- U: U9 07 章の 2 台目への書込・個体設定と SD 起動が未検証。
+- U: U5 RKDevTool 未検証。
+- U: U7 KlipperScreen venv の psutil 欠落の経緯が不明。
+- U: U9 07 章 F/G（2 台目書込・SD 起動）が未検証。
+- U: U12 タッチ温度固定と scanner_touch_z_offset 再測定が未実施。誤差 0.08mm 残存。
 
 ## Decisions
 
-- C: 手順書は SIBOOR `CB2-1017.img.xz` 前提。BTT 公式最新は代替。
-- C: 推奨経路は SD 起動 → WiFi 設定 → `nand-sata-install` → eMMC。
-- C: 一次情報は `03_reference/excerpts.md` に英語のまま保存。
-- C: M8P V2.0 に Recovery ボタンなし。DIP は eeprom-WP/NEXTRST/RPIBOOT/USBOTG。
+- C: 手順書は SIBOOR `CB2-1017.img.xz` 前提。BTT 版は代替。
+- C: 推奨は SD 起動 → WiFi 設定 → `nand-sata-install` → eMMC。
+- C: 一次情報は `03_reference/excerpts.md` に原文保存。
+- C: M8P V2.0 に Recovery ボタンなし。
 - C: ホストは f54b7b937 に固定（detached HEAD）。更新は update-plan.md 順。
 - A: CAN ビットレートは全ノード 1000000。実機で直接は未確認。
 
