@@ -6,6 +6,30 @@
 - Source precedence: ユーザー指示 > このファイル > SIBOOR 公式ドキュメント > BTT Wiki
 - Canonical project documentation: `README.md`, `Firmware_Setup/`, https://docs.siboor.com/siboor-trident-june
 
+## Project contract
+
+- Public contract, compatibility preserved:
+  - `Configure/Printer.cfg/*.cfg` の 8 バリアントのファイル名・構成、`[scanner]` 形式、公開マクロ名
+  - `Firmware_Setup/` の章番号・ファイル名・見出しアンカー（HANDOFF と外部メモからリンクされる）
+- Internal implementation, compatibility not preserved: 上記以外（`docs/` の文章構成、HANDOFF の記述粒度）
+- Audience: 第三者も参照する前提（GitHub 公開フォーク。他の Trident June ユーザーが手順書を読む）
+- 根拠: ユーザー確認（2026-08-08）。C。
+
+## Design priorities
+
+規則が衝突したときは、先に挙げた項目を優先する。
+
+1. 動いているものを壊さない（実機で検証済みの設定・手順を無検証で書き換えない）。
+2. 上の Project contract を守る。
+3. いま必要な内容を満たす最小の変更を選ぶ。
+4. 長期の構成一貫性を保つ。将来の要求への先回りが 3 に勝つことはない。
+
+## Change scope
+
+- 依頼範囲外を変更しない。付随的な整形・リネーム・章の再編は実行せず提案する。
+- 自分の変更で参照されなくなった記述の削除は範囲内。互換のための重複記述を残さない。
+- 変更で何が観測上変わるか（実機挙動・手順の順序・リンク先）を明示する。
+
 ## Repository nature
 
 - **ビルドシステムを持たない資産リポジトリ。** ソースコード・CI・自動テストは存在しない。
@@ -50,11 +74,15 @@
 - `Manual/`, `CAD/`, `STL/`, `Panel/`, `Standard book/`, `images/`: 上流由来の資産。無断で再生成しない
 - `Firmware_Setup/03_reference/excerpts.md`: 一次情報の原文アーカイブ。要約や書き換えをしない
 
-## Release boundaries
+## Review and release boundaries
 
 - Commit authorization: ユーザーの明示的な指示があるまでコミットしない
 - Push, publish, deployment, and external-write authorization: push / PR / Release 作成は明示指示が必須。
   フォーク元へのコントリビュートは行わない
+- Delegation: 親セッションが計画・委任・検品・統合・コミットを担う。サブエージェントは委任範囲だけを変更し、
+  merge / push / publish を行わない。差分と検証件数を親が確認してから採用する。
+- 並行委任では各サブエージェントに専用 worktree と専用ブランチを割り当て、同一 checkout を共有しない。
+  委任先モデルの階層は `subagent-delegation-tiers` Skill に従う。
 
 ## Handoff maintenance
 
