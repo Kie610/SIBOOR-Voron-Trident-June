@@ -10,7 +10,7 @@
 | --- | --- | --- | --- |
 | MANTA M8P V2.0 メインボード | BigTreeTech | 1 | STM32H723 |
 | **BTT PI CB2**（または CM4102032） | BIQU / Raspberry Pi | 1 | RK3566 / 2GB LPDDR4 / 32GB eMMC |
-| TMC2240 ステッピングドライバ | BigTreeTech | 4 | XY (X0/Y1/X1/Y0) |
+| TMC2240 ステッピングドライバ | BigTreeTech | 4 | XY (X0/Y1/X1/Y0)。**下記の注意を参照** |
 | TMC2209 ステッピングドライバ | BigTreeTech | 3 | Z (Z0/Z1/Z2) |
 | EBB SB2209 (RP2040) CAN ボード | BigTreeTech | 1 | ツールヘッド |
 | Cartographer V3（ADXL345 付） | Cartographer | 1 | ベッドプローブ + 加速度計 |
@@ -19,6 +19,14 @@
 | A-350FGF-24 電源 | CHUANGLIAN | 1 | 24V |
 | Delixi リレー CDG1-1DA 20A (SSR) | DELIXI | 1 | ヒートベッド制御 |
 | ヒートベッド | SIBOOR | 1 | 300: 110/220V 800W / 350: 1000W |
+
+> **XY ドライバの型は現物で確認すること。**
+> BOM と配線図はいずれも **TMC2240** と表記しているが、
+> 1 台目の実機は `AWD_350_Model_TMC5160.cfg` で動作している
+> （出荷時 cfg との差分は CAN UUID 3 行のみ）。
+> Klipper は SPI ドライバのレジスタを検証するため、型が違えば起動時にエラーになる。
+> → 実機は TMC5160 と考えられるが、**個体・ロットによって異なる可能性がある**。
+> `printer.cfg` を選ぶ前にドライバ基板の刻印を目視すること（2026-08-16 記）。
 
 ## CB2 の仕様（BTT Wiki より）
 
@@ -118,15 +126,42 @@ Type-C コネクタの左上にある 4 連 DIP。シルク印刷は上から下
 
 ## ファン
 
-| 名称 | 部品 |
-| --- | --- |
-| パーツクーリング | 5015 ブロワー ×2 |
-| ホットエンド | 4010 ファン ×2 |
-| Exhaust Fan（排気） | 60×60×20 ツインファン |
-| Controller Fan / Driver Fan | 40mm ファン |
-| 12032 Blower | FumePack フィルタ用 |
+出典: [Initial Startup Checks のファン一覧表](https://docs.siboor.com/siboor-trident-june/the-build/initial-startup-checks-nov-28) /
+[BOM](https://docs.siboor.com/siboor-trident-june/bill-of-materials) /
+[M8P V2.0 リファレンス cfg](https://github.com/bigtreetech/Manta-M8P/blob/master/V2.0/Firmware/generic-bigtreetech-manta-m8p-V2_0.cfg)
+（2026-08-16 に `Configure/Printer.cfg/*.cfg` と突き合わせて修正）
 
-`[controller_fan]` / `[driver_fan]` のピンは **PF6**（2024/12/05 修正。旧 `PF8`）。
+| cfg セクション | 実体 | pin | M8P シルク | 起動条件 |
+| --- | --- | --- | --- | --- |
+| `[heater_fan hotend_fan]` | 4010 ×1 | `EBBCan:gpio14` | EBB 上 | ホットエンド > 50℃ |
+| `[heater_fan Skirt_fan]` | 6020 ツイン（×2） | `PF9` | **FAN1** | ベッド > 50℃ |
+| `[controller_fan driver_fan]` | 4010 ツイン（×2） | `PF6` | **FAN2** | `stepper_x` 起動時 |
+| `[fan_generic fan0]` | 5015 ×1（パーツクーリング） | `EBBCan:gpio13` | EBB 上 | 手動 / スライサ |
+| `[fan_generic fan2]` | 12032 ブロワー ×1（**補助パーツクーリング**） | `PA0` | **HE0（ヒータ出力）** | 手動 / スライサ |
+| `[fan_generic fan3]` | 5015 ツイン（×2）（**Fume Pack**） | `PF7` | **FAN0** | 手動 / スライサ |
+
+### 注意
+
+- `[controller_fan]` / `[driver_fan]` のピンは **PF6**（2024/12/05 修正。旧 `PF8`）
+- **`PA0` は FAN ポートではなく HE0（ヒータ出力）。** 12032 ブロワーはここへ挿す
+- FAN0〜FAN3 には電圧選択ジャンパ **VF0〜VF3** がある。24V で使うなら 24V 側へ挿す。
+  **未挿入だとファンは回らない**（「配線したのに回らない」の第一容疑者）
+- **呼称が資料ごとに揺れる。** 配線図の `Exhaust Fan`、cfg の `Skirt_fan`、
+  公式表の `Controller_fan` は**同一のファン**（6020 ツイン / `PF9`）。**pin で識別すること**
+- SIBOOR cfg のコメント `pin: PF9  # FAN-2` は**誤り**（PF9 は FAN1）
+- 第 2 バッチ（**2024-08-29 以降出荷**）のファンは多元件モータのため、
+  全ファンに `cycle_time: 0.00003` が必要。第 2 バッチには
+  **ファンアダプタ基板（ハブ）+ XH2.54 延長ケーブル**が付属する
+  （組立マニュアル `New-1231` の p.97 / p.209 / p.221）
+
+### M8P V2.0 のピン対応
+
+| シルク | pin | シルク | pin |
+| --- | --- | --- | --- |
+| FAN0 | `PF7` | FAN4 | `PA4` |
+| FAN1 | `PF9` | FAN5 | `PA6`（tach `PC2`） |
+| FAN2 | `PF6` | FAN6 | `PA2`（tach `PC1`） |
+| FAN3 | `PF8` | HE0 | `PA0` |
 
 ## 温度センサ（printer.cfg 上）
 
