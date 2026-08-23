@@ -1,6 +1,6 @@
 # Agent handoff v1
 
-updated: 2026-08-16T23:50:00+09:00
+updated: 2026-08-17T21:00:00+09:00
 repo: D:/GitHub_WorkSpace/HardWare/SIBOOR-Voron-Trident-June (fork of Lzhikai/同名)
 work_branch: main (origin/main と一致)
 upstream: none
@@ -13,19 +13,19 @@ complete:
 - C: update-plan.md のフェーズ 1〜3 を両機で完了。4 は未実施。
 - C: サニタイズ済みイメージを `_backup_Trident-June/images/` に保管。
 - C: Windows から実機 2 台へ非対話 SSH 可。鍵と config はリポジトリ外。BatchMode でハングしない。
-- C: 両実機ともホスト名が同一。区別は SSH エイリアス（リポジトリ外）で行う。
-- C: エイリアスと 1/2 台目の対応を `printer.cfg` の個体差で確認済み。
-- C: 2 台目は 2025-06 から稼働中の既設機。較正・PID 済みで ready。履歴 cfg 7 世代あり。
+- C: 両実機ともホスト名が同一。区別は SSH エイリアス（リポジトリ外）。対応は cfg の個体差で確認済み。
+- C: 2 台目は 2025-06 から稼働中の既設機。較正・PID 済み。
 - C: XY ドライバは両機とも TMC5160。cfg が `[tmc5160]` で ready ＝ SPI 検証済み。
 - C: 両機を OS ごと更新し状態を揃えた。`Armbian 26.8.1` / パッケージ差 1 件 / 更新残 0。
 - C: コンポーネント 9/10 一致。相違は `klipper` (152/154) のみ。
 - C: 両機の cartographer を v1.2.5 化。1 台目は `mode: touch` へ変更。
 - C: `moonraker-obico` を両機で無効化。実体が無く再起動を繰り返していた。
 - C: 両機を v1.2.5 で再較正。閾値→モデル→メッシュを取り直した。
+- C: 2 台目の差分ファン取付完了。ドライバファンは cycle_time 0.01 で解決。
 
 verified:
-- C: 2026-08-16 — evidence: status=PASS; kind=hardware; command=CARTO_THRESHOLD_SCAN, CARTO_CALIBRATE, BED_MESH_CALIBRATE; environment=CB2 / Cartographer V3 / carto v1.2.5; scope=較正のみ。試し印刷は未実施。起伏 0.128/0.119mm、警告 0; counts=passed=6, failed=0, skipped=0, not-run=0
-- C: 2026-08-16 — evidence: status=PASS; kind=hardware; command=ssh 'hostname; uptime'; environment=Windows OpenSSH 9.5p2 / CB2 2 台; scope=鍵認証の疎通のみ; counts=passed=2, failed=0, skipped=0, not-run=0
+- C: 2026-08-16 — evidence: status=PASS; kind=hardware; command=CARTO_THRESHOLD_SCAN, CARTO_CALIBRATE, BED_MESH_CALIBRATE; environment=CB2 / Cartographer V3 / carto v1.2.5; scope=較正のみ。起伏 0.128/0.119mm、警告 0; counts=passed=6, failed=0, skipped=0, not-run=0
+- C: 2026-08-17 — evidence: status=PASS; kind=hardware; command=SET_STEPPER_ENABLE stepper_x; environment=M8P V2.0 FAN2/PF6 / 旧型 4010 x2; scope=cycle_time 0.01 で回転を目視確認; counts=passed=1, failed=0, skipped=0, not-run=0
 
 not-run:
 - U: U1 `CB2-1017.img` の書き込み手順自体は未実行。
@@ -46,7 +46,7 @@ not-run:
 
 ## Next
 
-1. 差分ファンとアダプタ基板を取り付ける（New-1231 p.97/p.209/p.221） — blocked-by: none
+1. 1 台目のドライバファンが回るか確認する（旧型なら 0.01 へ） — blocked-by: none
 2. 試し印刷で初層を確認する — blocked-by: U13
 3. 07 章 F/G の検証先を決め直す。消してよい microSD 等が要る — blocked-by: U10
 4. `git remote add upstream` して上流差分を確認する — blocked-by: U4
