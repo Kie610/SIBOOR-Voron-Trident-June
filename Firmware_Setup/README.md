@@ -55,6 +55,7 @@
 | --- | --- |
 | [起動すると Armbian 画面が出る](02_knowledge/tr_armbian_console.md) | 今回踏んだ不具合 #1 の原因と切り分け |
 | [CAN の UUID が取得できない](02_knowledge/tr_can_uuid.md) | 今回踏んだ不具合 #2 の原因と切り分け |
+| [起動ロゴが Armbian に変わる](02_knowledge/tr_boot_splash.md) | `apt upgrade` で SIBOOR ロゴが消える件と、更新に耐える戻し方 |
 | [その他のよくあるエラー](02_knowledge/tr_misc.md) | Timer too close / Unknown pin chip name 'probe' 等 |
 
 ### 参考資料
